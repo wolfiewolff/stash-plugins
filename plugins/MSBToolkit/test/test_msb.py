@@ -25,6 +25,38 @@ class Episodes(unittest.TestCase):
             m.tmdb_episodes(None, "12a")
 
 
+class TmdbIni(unittest.TestCase):
+    """Where the TMDB-API scraper's key file may be: Stash puts a scraper installed from a source into
+    <scrapers>/<the source's folder>/<id>/, which is not a name this plugin can know."""
+
+    def _tree(self, *files):
+        import tempfile
+        root = tempfile.mkdtemp()
+        for f in files:
+            p = os.path.join(root, *f.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w").close()
+        return root
+
+    def test_known_places_come_first_in_order(self):
+        root = self._tree()
+        got = [os.path.relpath(p, root).replace(os.sep, "/") for p in m.tmdb_ini_paths(root)]
+        self.assertEqual(got[:3], ["community/TMDB-API/TMDB-API.ini", "TMDB-API/TMDB-API.ini", "TMDB-API.ini"])
+
+    def test_a_scraper_installed_from_a_source_is_found_under_the_source_folder(self):
+        root = self._tree("mine/TMDB-API/TMDB-API.ini", "mine/Other/Other.ini", "zeta/TMDB-API/TMDB-API.ini")
+        got = [os.path.relpath(p, root).replace(os.sep, "/") for p in m.tmdb_ini_paths(root)]
+        self.assertEqual(got[3:], ["mine/TMDB-API/TMDB-API.ini", "zeta/TMDB-API/TMDB-API.ini"])
+
+    def test_one_candidate_per_folder_directly_below_and_nothing_deeper(self):
+        root = self._tree("a/b/TMDB-API/TMDB-API.ini", "c/readme.txt")
+        got = [os.path.relpath(p, root).replace(os.sep, "/") for p in m.tmdb_ini_paths(root)]
+        self.assertEqual(got[3:], ["a/TMDB-API/TMDB-API.ini", "c/TMDB-API/TMDB-API.ini"])   # a/b/... is never looked at
+
+    def test_a_missing_base_gives_only_the_known_places(self):
+        self.assertEqual(len(m.tmdb_ini_paths(os.path.join(os.path.dirname(os.path.abspath(__file__)), "no-such-folder"))), 3)
+
+
 class Armorer(unittest.TestCase):
     def test_url(self):
         self.assertEqual(m.armorer_url("http://127.0.0.1:9876", "moviedb/tmdb/titles", {"q": "Besharam"}),

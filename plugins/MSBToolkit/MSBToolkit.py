@@ -82,6 +82,19 @@ TMDB_IMG = "https://image.tmdb.org/t/p/w342"
 TMDB_SKIP_GENRES = (10767, 10763)   # talk shows and news: a performer's "Self" appearances, not their work
 
 
+def tmdb_ini_paths(base):
+    """Where the TMDB-API scraper's key file may be below Stash's scrapers folder, most likely first (pure, apart from
+    listing the folder). A scraper installed from a source lands in <scrapers>/<that source's folder>/TMDB-API/, a
+    folder name this plugin cannot know, so each folder directly below the scrapers folder is tried too."""
+    out = [os.path.join(base, sub, "TMDB-API.ini") for sub in ("community/TMDB-API", "TMDB-API", "")]
+    try:
+        names = sorted(n for n in os.listdir(base) if os.path.isdir(os.path.join(base, n)))
+    except OSError:
+        names = []
+    out += [os.path.join(base, n, "TMDB-API", "TMDB-API.ini") for n in names if n not in ("community", "TMDB-API")]
+    return out
+
+
 def tmdb_ini(st):
     """The TMDB key and language of the TMDB-API scraper, from its own ini (the key stays in this process).
     Stash's scrapers folder is usually relative, to the folder of its config.yml (two above this plugin)."""
@@ -90,8 +103,7 @@ def tmdb_ini(st):
     here = os.path.dirname(os.path.abspath(__file__))
     bases = [sp] if os.path.isabs(sp) else [os.path.join(b, sp) for b in (os.getcwd(), os.path.abspath(os.path.join(here, "..", "..")))]
     for b in bases:
-        for sub in ("community/TMDB-API", "TMDB-API", ""):
-            p = os.path.join(b, sub, "TMDB-API.ini")
+        for p in tmdb_ini_paths(b):
             if os.path.isfile(p):
                 cfg = configparser.ConfigParser()
                 cfg.read(p, encoding="utf-8")
