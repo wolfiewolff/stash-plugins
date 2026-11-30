@@ -1,24 +1,46 @@
-# Template for creating Stash plugins source index
+# stash-plugins
 
-This template allows you to create a new repository with a few clicks with preconfigured GitHub action to publish your plugins source index. 
-_This assumes you already know how to create plugins for Stash. If you don't, first read [this](https://docs.stashapp.cc/in-app-manual/plugins/#creating-plugins)._
+My [Stash](https://github.com/stashapp/stash) plugins, published as a plugin source index. Made from the official
+[plugins-repo-template](https://github.com/stashapp/plugins-repo-template).
 
-## How to use it?
+## Install
 
-1. Click **Use this template** > **Create a new repository**. 
-1. Choose a repository name and click **Create repository**.
-1. Open **Settings** and head to **Pages**.
-1. Under Build and deployment select the Source as GitHub Actions.
+In Stash: **Settings → Plugins → Available Plugins → Add Source**, then use this URL (give it any name and local path):
 
-Now add your plugins to [plugins](/plugins) directory and they will be automatically published to the source index.
+```
+https://wolfiewolff.github.io/stash-plugins/main/index.yml
+```
 
-Source index URL: [`https://<your-username>.github.io/<repository-name>/main/index.yml`](https://<your-username>.github.io/<repository-name>/main/index.yml)
+The plugins then appear in the list to install and update.
 
-## Share your plugins
+## Plugins
 
-- [Create a new topic](https://discourse.stashapp.cc/t/-/33) for your plugin on the community forum.
-- [Add your source index to the list](https://discourse.stashapp.cc/t/-/122) on the Stash community forum.
+| Plugin | What it does | Needs |
+|---|---|---|
+| [MSB Toolkit](plugins/MSBToolkit) | Extra tabs for Performers Toolkit: Leehee Express sets, a performer's movies and TV (TMDB, Filmycast, IMDb) against your groups, a Group Fixer, and Sets and IMDb tabs on a studio's page | Performers Toolkit; Python; the TMDB-API scraper's key for TMDB |
+| [MSBPluginTaskManager](plugins/MSBPluginTaskManager) | Plugin task manager: title changer and performer activity | CommunityScriptsUILibrary |
+
+## Adding or changing a plugin
+
+Each plugin lives in `plugins/<id>/` with its yml named `<id>.yml`. The index and the zip are built on every push to
+`main` by [build_site.sh](build_site.sh); the version shown in Stash is the yml `version:` plus the plugin folder's last
+commit, so raise `version:` in the yml when you release.
+
+Two comment lines in a plugin's yml steer the build:
+
+- `# requires: OtherPluginId` lists a plugin it needs (comma-separated for several).
+- `# ignore: test/* docs/* *__pycache__*` lists files left out of the zip (zip patterns; `*` also matches `/`).
+  This line is an addition to the stock template, which has no ignore support for plugins.
+
+Changes from the stock template: the `# ignore:` support above, and a fix for `IFS=$'\n'` in front of the dependency
+line, which leaked into the rest of the script and broke the ignore patterns of every plugin built after one with a
+`# requires:` line.
+
+## Tests
+
+`node --test` and `python -m unittest discover -s test -p "test_*.py"` inside `plugins/MSBToolkit`;
+`node --test` inside `plugins/MSBPluginTaskManager`.
 
 ## License
 
-The default license is set to [AGPL-3.0](/LICENCE). Before publishing any plugins you can change it.
+[AGPL-3.0](LICENCE), the template's default. Change it before publishing if you want a different one.

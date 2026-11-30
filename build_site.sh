@@ -37,15 +37,20 @@ buildPlugin()
     # (zip patterns, e.g. "test/* docs/* *__pycache__*"; this line is an addition to the stock template)
     ignore=$(grep "^# ignore:" "$f" | cut -c 10- | sed -e 's/\r//')
 
+    # set -f: the patterns go to zip as they are, not expanded by the shell against the plugin's own files
     pushd "$dir" > /dev/null
+    set -f
     zip -r "$zipfile" . ${ignore:+-x $ignore} > /dev/null
+    set +f
     popd > /dev/null
 
     name=$(grep "^name:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//' -e 's/^"\(.*\)"$/\1/')
     description=$(grep "^description:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//' -e 's/^"\(.*\)"$/\1/')
     ymlVersion=$(grep "^version:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//' -e 's/^"\(.*\)"$/\1/')
     version="$ymlVersion-$version"
-    IFS=$'\n' dep=$(grep "^# requires:" "$f" | cut -c 12- | sed -e 's/\r//')
+    # (the stock template wrote IFS=$'\n' in front of this assignment; that sets IFS for the rest of the script and breaks
+    # word splitting for every plugin built after one that has a "# requires:" line, so it is dropped)
+    dep=$(grep "^# requires:" "$f" | cut -c 12- | sed -e 's/\r//')
 
     # write to spec index
     echo "- id: $plugin_id
