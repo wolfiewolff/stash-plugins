@@ -16,7 +16,19 @@ fi
 rm -rf "$outdir"
 mkdir -p "$outdir"
 
-buildPlugin() 
+# A text value for index.yml that is always valid YAML. The stock template wrote the value with its quotes stripped,
+# so a description containing ": " (or "#", or starting with a symbol) broke the whole index and Stash refused it with
+# "yaml: line 4: mapping values are not allowed in this context". A value that is already quoted in the plugin's yml is
+# kept as it is (it is valid YAML already); any other value gets double quotes, with \ and " escaped.
+yamlScalar()
+{
+    case "$1" in
+        \"*\"|\'*\') printf '%s' "$1" ;;
+        *) printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')" ;;
+    esac
+}
+
+buildPlugin()
 {
     f=$1
     # get the plugin id from the directory
@@ -44,8 +56,8 @@ buildPlugin()
     set +f
     popd > /dev/null
 
-    name=$(grep "^name:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//' -e 's/^"\(.*\)"$/\1/')
-    description=$(grep "^description:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//' -e 's/^"\(.*\)"$/\1/')
+    name=$(yamlScalar "$(grep "^name:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//')")
+    description=$(yamlScalar "$(grep "^description:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//')")
     ymlVersion=$(grep "^version:" "$f" | head -n 1 | cut -d' ' -f2- | sed -e 's/\r//' -e 's/^"\(.*\)"$/\1/')
     version="$ymlVersion-$version"
     # (the stock template wrote IFS=$'\n' in front of this assignment; that sets IFS for the rest of the script and breaks

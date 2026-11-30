@@ -34,7 +34,9 @@ Two comment lines in a plugin's yml steer the build:
 
 Changes from the stock template: the `# ignore:` support above, and a fix for `IFS=$'\n'` in front of the dependency
 line, which leaked into the rest of the script and broke the ignore patterns of every plugin built after one with a
-`# requires:` line.
+`# requires:` line. Also the plugin's name and description are written to the index as quoted strings: the stock template
+stripped their quotes, so a description containing `: ` made the whole index invalid YAML and Stash refused it
+(`yaml: line 4: mapping values are not allowed in this context`).
 
 ## Tests
 
