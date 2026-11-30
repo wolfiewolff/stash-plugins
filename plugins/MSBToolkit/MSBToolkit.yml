@@ -1,0 +1,27 @@
+name: MSB Toolkit
+# ignore: test/* docs/* *__pycache__* README.md
+description: "Our own additions to Performers Toolkit, kept apart so that plugin can be updated without losing them. Adds Catalog sub-tabs to a performer's page: Leehee Express sets collected / not collected (from the Index gallery and the organized studio galleries), and the performer's movies and TV from TMDB, Filmycast and IMDb (merged), against your groups. Needs Performers Toolkit installed (it provides the Catalog tab). On a studio's page: a Sets tab for Leehee Express (the same collection, for the whole studio) and an IMDb tab (the studio's titles sent to TheArmorer against your groups, with recommendations for scenes in no group)."
+version: 0.1.0
+
+# The sites are read from the server (the browser may not call them). TMDB's key is the one in the TMDB-API scraper's
+# TMDB-API.ini; it never reaches the browser.
+exec:
+  - python
+  - "{pluginDir}/MSBToolkit.py"
+interface: raw
+
+ui:
+  javascript:
+    - MSBToolkit.js
+    - GroupFixer.js
+    - StudioCatalog.js
+
+settings:
+  armorerUrl:
+    displayName: TheArmorer's address
+    description: "Where TheArmorer runs (this machine or your own network), for the Group Toolkit page. Empty: http://127.0.0.1:9876."
+    type: STRING
+  genericSuffixes:
+    displayName: Placeholder performer suffixes
+    description: "Groups Toolkit treats a performer whose name ends in one of these as a placeholder (WebSeries-Actress, Indian-Actress). Comma-separated. Empty: -Actress, -Actor."
+    type: STRING

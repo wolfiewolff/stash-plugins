@@ -1,0 +1,39 @@
+name: MSBPluginTaskManager
+# requires: CommunityScriptsUILibrary
+# ignore: test/* *__pycache__*
+description: Plugin Task Manager.
+version: 0.1
+ui:
+  requires:
+    - CommunityScriptsUILibrary
+  # Load order matters: each file builds on the ones before it
+  javascript:
+    - utils/config.js
+    - utils/helpers.js
+    - utils/parser.js
+    - utils/fetchInterceptor.js
+    - utils/stashApi.js
+    - utils/icons.js
+    - utils/cardEditor.js
+    - utils/performerActivity.js
+    - MSBPluginTaskManager.js
+  css:
+    - MSBPluginTaskManager.css
+  assets:
+    /: .
+
+interface: raw
+tasks:
+  - name: MSBLightBox Scenes Update
+    description: Runs the recent scene scrapers to get the latest scene information from all supported sites.
+    defaultArgs:
+      mode: main
+settings:
+  titleChanger:
+    displayName: Title changer Enable/Disable
+    description: Enable/Disable tile Changer Plugin
+    type: BOOLEAN
+  titleChanger_removeKeywords:
+    displayName: Title changer Known Keywords
+    description: Comma-separated words/phrases removed from titles by "Clean Title" and "remove keywords".
+    type: STRING
