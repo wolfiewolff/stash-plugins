@@ -112,6 +112,19 @@
       query: `query FindImage($id:ID!){findImage(id:$id){id visual_files{... on ImageFile{parent_folder{basename}} ... on VideoFile{parent_folder{basename}}}}}`,
       variables: (id) => ({ id }),
     },
+    // File and folder names, for the FileToCode dropdown option
+    galleryFileName: {
+      query: `query FindGallery($id:ID!){findGallery(id:$id){id folder{path} files{basename}}}`,
+      variables: (id) => ({ id }),
+    },
+    sceneFileName: {
+      query: `query FindScene($id:ID!){findScene(id:$id){id files{basename}}}`,
+      variables: (id) => ({ id }),
+    },
+    imageFileName: {
+      query: `query FindImage($id:ID!){findImage(id:$id){id visual_files{... on ImageFile{basename} ... on VideoFile{basename}}}}`,
+      variables: (id) => ({ id }),
+    },
     galleryScenes: {
       query: `query FindScenes($filter:SceneFilterType){findScenes(scene_filter:$filter){count scenes{id title date performers{id} studio{id}}}}`,
       variables: (galleryId) => ({

@@ -207,6 +207,71 @@ test("a change Stash refuses stays staged and is reported; the accepted ones are
   assert.strictEqual(sent[2].variables.input.id, 2);
 });
 
+/** Fake .card-section elements for a list page: { type, id, title } each */
+function fakeCards(items) {
+  return items.map(({ type, id, title }) => {
+    const appended = [];
+    return {
+      appended,
+      append: (node) => appended.push(node),
+      querySelector: (selector) => {
+        if (selector === "a") return { href: `http://stash/${type}/${id}` };
+        if (selector === ".TruncatedText") return { innerText: title };
+        return null;
+      },
+    };
+  });
+}
+
+function withCards(env, cards) {
+  global.document.querySelectorAll = (selector) => (selector === ".card-section" ? cards : []);
+  global.document.createElement = () => ({ style: {}, dataset: {}, append() {}, addEventListener() {} });
+  return env;
+}
+
+test("FileToCode: a gallery's folder name, a scene's and an image's file name without extension", async () => {
+  const answer = ({ query }) => {
+    if (query.includes("findGallery")) return { data: { findGallery: { folder: { path: "D:\\Pics\\Studio\\Beach.Day.2020" }, files: [] } } };
+    if (query.includes("findScene")) return { data: { findScene: { files: [{ basename: "clip.part1.mp4" }] } } };
+    if (query.includes("findImage")) return { data: { findImage: { visual_files: [{ basename: "IMG_0001.jpg" }] } } };
+    return { data: {} };
+  };
+  const env = load(EDITOR, { answer });
+  withCards(env, fakeCards([
+    { type: "galleries", id: "1", title: "G" },
+    { type: "scenes", id: "2", title: "S" },
+    { type: "images", id: "3", title: "I" },
+  ]));
+  await env.MSB.applyParserToCards("6-FileToCode", "scene");
+  env.sent.length = 0;
+  await env.MSB.saveCardChanges("scene");
+  const saved = Object.fromEntries(env.sent.map(({ query, variables }) => [query.match(/mutation (\w+)/)[1], variables.input]));
+  assert.deepStrictEqual(saved, {
+    GalleryUpdate: { id: 1, code: "Beach.Day.2020" },
+    SceneUpdate: { id: 2, code: "clip.part1" },
+    ImageUpdate: { id: 3, code: "IMG_0001" },
+  });
+});
+
+test("FileToCode: a zip gallery uses the zip's name without extension", async () => {
+  const answer = () => ({ data: { findGallery: { folder: null, files: [{ basename: "Set 12.zip" }] } } });
+  const env = load(EDITOR, { answer });
+  withCards(env, fakeCards([{ type: "galleries", id: "1", title: "G" }]));
+  await env.MSB.applyParserToCards("6-FileToCode", "gallery");
+  env.sent.length = 0;
+  await env.MSB.saveCardChanges("gallery");
+  assert.deepStrictEqual(env.sent[0].variables.input, { id: 1, code: "Set 12" });
+});
+
+test("TitleToCode: the card title becomes the code, without asking Stash", async () => {
+  const env = load(EDITOR, { answer: () => ({ data: { sceneUpdate: { id: "2" } } }) });
+  withCards(env, fakeCards([{ type: "scenes", id: "2", title: " Beach Day " }, { type: "scenes", id: "3", title: "" }]));
+  await env.MSB.applyParserToCards("6-TitleToCode", "scene");
+  assert.strictEqual(env.sent.length, 0);
+  await env.MSB.saveCardChanges("scene");
+  assert.deepStrictEqual(env.sent.map((body) => body.variables.input), [{ id: 2, code: "Beach Day" }]);
+});
+
 test("the page is set up when the plugin loads, and staged edits survive a zoom change but not another page", async () => {
   const location = { pathname: "/scenes", search: "?p=1" };
   const { MSB, sent, listeners } = load(EDITOR, { location });

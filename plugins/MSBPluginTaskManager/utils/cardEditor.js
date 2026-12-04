@@ -174,7 +174,71 @@
     };
   }
 
+  /** Last part of a path, either slash */
+  const baseName = (path) => path?.split(/[\\/]/).filter(Boolean).pop() ?? null;
+
+  /** A file name without its extension ("clip.final.mp4" -> "clip.final") */
+  const stripExtension = (name) => name?.replace(/\.[^.]+$/, "") || null;
+
+  /**
+   * The code a card gets from its file: a gallery's folder name (or, for a zip
+   * gallery, the zip's name without extension), a scene's or image's file name
+   * without extension.
+   */
+  async function fileCode(type, id) {
+    if (type === "galleries") {
+      const gallery = (await queryStash("galleryFileName", id))?.findGallery;
+      const folder = baseName(gallery?.folder?.path);
+      return folder ?? stripExtension(gallery?.files?.[0]?.basename);
+    }
+    if (type === "scenes") {
+      const scene = (await queryStash("sceneFileName", id))?.findScene;
+      return stripExtension(scene?.files?.[0]?.basename);
+    }
+    if (type === "images") {
+      const image = (await queryStash("imageFileName", id))?.findImage;
+      return stripExtension(image?.visual_files?.[0]?.basename);
+    }
+    return null;
+  }
+
+  /** Show the staged code on the card, below the title */
+  function showCardCode(card, code) {
+    let codeEl = card.querySelector(".msb-card-code");
+    if (!codeEl) {
+      codeEl = el("div", { class: "msb-card-code text-muted small" });
+      card.append(codeEl);
+    }
+    codeEl.textContent = `Code: ${code}`;
+  }
+
+  const CODE_OPTIONS = ["6-FileToCode", "6-TitleToCode"];
+
+  /** FileToCode / TitleToCode: stage a code for every card on the page */
+  async function applyCodeToCards(parserKey, cardType) {
+    const { section } = MSB.CARD_CONFIG;
+    await Promise.all(
+      listCards(section).map(async (card) => {
+        const data = scrapeCard(card, section.card);
+        if (!data.id) return;
+        const type = data.type ?? CACHE_KEYS[cardType];
+        const titleEl = card.querySelector(section.card.title.selector);
+        const code =
+          parserKey === "6-FileToCode"
+            ? await fileCode(type, data.id)
+            : titleEl?.innerText.trim();
+        if (!code) return;
+        // The card does not show the current code, so the code is always staged
+        stageCardChanges(data, { code }, cardType);
+        showCardCode(card, code);
+      }),
+    );
+  }
+
   async function applyParserToCards(parserKey, cardType) {
+    if (CODE_OPTIONS.includes(parserKey)) {
+      return applyCodeToCards(parserKey, cardType);
+    }
     const { section } = MSB.CARD_CONFIG;
     const parsers = resolveParsers(parserKey);
 
@@ -670,6 +734,7 @@
     clearPendingChanges,
     // also used by test/msb.test.js
     resolveParsers,
+    applyParserToCards,
     stageCardChanges,
     saveCardChanges,
   });

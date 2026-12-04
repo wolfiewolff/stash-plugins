@@ -224,6 +224,11 @@
     },
     // Handled directly by cardEditor.js: the title becomes the parent folder name
     "5-ParentFolder": { desc: "Parent Folder", parser: [] },
+    // Handled directly by cardEditor.js: these fill the card's code, not its title.
+    // FileToCode: a gallery's folder name, a scene's or image's file name without extension
+    "6-FileToCode": { desc: "File/folder name to code", parser: [] },
+    // TitleToCode: the card's title as it stands (after any edits)
+    "6-TitleToCode": { desc: "Title to code", parser: [] },
   };
 
   MSB.loadUserSettings = async function loadUserSettings() {
